@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>生日快乐</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+  html, body { margin:0; padding:0; overflow:hidden; height:100%; background:#191932; }
+  canvas { display:block; }
+  #text {
+    position: absolute; top: 3%; width: 100%;
+    text-align: center; font-size: 4vw; /* 多行显示需要稍小字体 */
+    color: gold; font-family: "Microsoft YaHei", "SimHei", sans-serif;
+    text-shadow: 0 0 5px #fff;
+    line-height: 1.5em;
+    white-space: pre-line; /* 保留换行 */
+  }
+  #name {
+    position: absolute; bottom: 5%; width: 100%;
+    text-align: center; font-size: 4vw;
+    color: pink; font-family: "Microsoft YaHei", "SimHei", sans-serif;
+    text-shadow: 0 0 5px #fff;
+  }
+</style>
+</head>
+<body>
+<div id="text">
+叮~生日祝福来咯！祝宝贝生日快乐🎂
+新的一岁，遇见更好的自己，比心❤️
+祝你心想事成，万事如意
+愿你的未来比过去更精彩
+</div>
+<canvas id="canvas"></canvas>
+<div id="name">致我最爱的今今 - 生日快乐！</div>
+
+<!-- 背景音乐 -->
+<audio id="bgm" src="bgm.mp3" autoplay loop></audio>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// 气球类
+class Balloon {
+  constructor() {
+    this.x = Math.random()*canvas.width;
+    this.y = canvas.height+20;
+    this.size = 20+Math.random()*20;
+    this.speed = 1+Math.random()*2;
+    this.color = `hsl(${Math.random()*360}, 80%, 60%)`;
+  }
+  update(){ this.y -= this.speed; }
+  draw(){
+    ctx.beginPath();
+    ctx.fillStyle=this.color;
+    ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle=this.color;
+    ctx.moveTo(this.x,this.y+this.size);
+    ctx.lineTo(this.x,this.y+this.size+canvas.height*0.05);
+    ctx.stroke();
+  }
+}
+
+// 心形粒子
+class Heart {
+  constructor(x,y){
+    this.x=x; this.y=y;
+    this.size=8+Math.random()*12;
+    this.life=100;
+    this.speedX=(Math.random()-0.5)*2;
+    this.speedY=-Math.random()*2-1;
+    this.color="rgba(255,105,180,0.8)";
+  }
+  update(){ this.x+=this.speedX; this.y+=this.speedY; this.life--; }
+  draw(){
+    ctx.save();
+    ctx.translate(this.x,this.y);
+    ctx.scale(this.size/10,this.size/10);
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.bezierCurveTo(0,-3, -5,-3, -5,0);
+    ctx.bezierCurveTo(-5,3, 0,6, 0,10);
+    ctx.bezierCurveTo(0,6, 5,3, 5,0);
+    ctx.bezierCurveTo(5,-3, 0,-3, 0,0);
+    ctx.fillStyle=this.color;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+let balloons=[], hearts=[];
+
+// 点击屏幕生成爱心
+canvas.addEventListener('click', (e)=>{
+  for(let i=0;i<20;i++){
+    hearts.push(new Heart(e.clientX, e.clientY));
+  }
+});
+
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // 星星背景
+  for(let i=0;i<80;i++){
+    ctx.fillStyle="white";
+    ctx.globalAlpha=Math.random();
+    ctx.fillRect(Math.random()*canvas.width,Math.random()*canvas.height,2,2);
+  }
+  ctx.globalAlpha=1;
+
+  // 气球生成
+  if(Math.random()<0.05) balloons.push(new Balloon());
+  balloons.forEach(b=>{b.update(); b.draw();});
+  balloons=balloons.filter(b=>b.y>-50);
+
+  // 爱心自动生成（也可通过点击生成）
+  if(Math.random()<0.1) hearts.push(new Heart(canvas.width/2,canvas.height/2));
+  hearts.forEach(h=>{h.update(); h.draw();});
+  hearts=hearts.filter(h=>h.life>0);
+
+  requestAnimationFrame(animate);
+}
+animate();
+
+// 自动播放音乐兼容移动端
+const bgm = document.getElementById("bgm");
+document.body.addEventListener('touchstart', ()=>{ bgm.play(); }, {once:true});
+</script>
+</body>
+</html>
